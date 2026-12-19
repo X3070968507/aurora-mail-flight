@@ -10,7 +10,7 @@
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 // The run is deterministic: same repository in, same bytes out, every time.
 
-import { cpSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildDossier, DossierError } from "./vendor/makefun-game.ts";
@@ -37,7 +37,24 @@ function copyTree(name: string): void {
   cpSync(from, join(out, name), { recursive: true });
 }
 
+// Fail early, with a readable message, if the screenshots break the caps:
+// the grader keeps a run's output, so a local run is where this is caught.
+function checkScreenshots(): void {
+  const dir = join(here, "screenshots");
+  const names = readdirSync(dir).filter((n) => !n.startsWith(".")).sort();
+  if (names.length < 3 || names.length > caps.screenshots.max) {
+    throw new Error(`aurora-mail-flight: screenshots/ holds ${names.length} images, want 3 or 4`);
+  }
+  for (const name of names) {
+    const bytes = statSync(join(dir, name)).size;
+    if (bytes > caps.screenshots.max_bytes) {
+      throw new Error(`aurora-mail-flight: screenshots/${name} is ${bytes} bytes, over the 256 KiB cap`);
+    }
+  }
+}
+
 mkdirSync(out, { recursive: true });
+checkScreenshots();
 copyTree("game");
 mkdirSync(join(out, "screenshots"), { recursive: true });
 copyTree("screenshots");
