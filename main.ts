@@ -53,8 +53,18 @@ function checkScreenshots(): void {
   }
 }
 
+// The page the browser opens must sit at game/'s root; refuse to hand in a
+// tree without it rather than letting the dossier gate discover it later.
+function checkGameEntry(): void {
+  const entry = join(here, "game", "index.html");
+  if (!existsSync(entry) || !statSync(entry).isFile()) {
+    throw new Error("aurora-mail-flight: game/index.html is missing");
+  }
+}
+
 mkdirSync(out, { recursive: true });
 checkScreenshots();
+checkGameEntry();
 copyTree("game");
 mkdirSync(join(out, "screenshots"), { recursive: true });
 copyTree("screenshots");
